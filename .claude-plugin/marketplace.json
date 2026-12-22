@@ -1,0 +1,6 @@
+{
+  "name": "lighteye",
+  "description": "The LightEye light theme: quote colors for Claude Code",
+  "owner": { "name": "skiptest66" },
+  "plugins": [{ "name": "lighteye-quotes", "source": "./claude-code/lighteye-quotes" }]
+}
