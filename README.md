@@ -69,7 +69,7 @@ Build the extension and install it, then pick **LightEye** in "Preferences: Colo
 ```
 cd vscode
 npx @vscode/vsce package --skip-license
-code --install-extension lighteye-theme-0.1.0.vsix
+code --install-extension lighteye-theme-0.1.1.vsix
 ```
 
 ### Zed

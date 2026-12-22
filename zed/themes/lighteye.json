@@ -151,7 +151,7 @@
         "success.background": "#D9EFD5",
         "success.border": "#8CC98A",
         "hint": "#575E69",
-        "hint.background": "#EEEADF",
+        "hint.background": "#DDEBF5",
         "hint.border": "#CFC8B8",
         "predictive": "#6B7280",
         "predictive.background": "#EEEADF",
@@ -204,7 +204,7 @@
           "comment": { "color": "#1C6D26", "font_style": "italic" },
           "comment.doc": { "color": "#1C6D26", "font_style": "italic" },
           "string.doc": { "color": "#1C6D26", "font_style": "italic" },
-          "hint": { "color": "#575E69" },
+          "hint": { "color": "#036EAE", "font_style": "italic" },
           "predictive": { "color": "#6B7280", "font_style": "italic" },
 
           "keyword": { "color": "#174EBA" },
