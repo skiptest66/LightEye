@@ -8,7 +8,7 @@ A light theme that is easy on the eyes and easy to read: dark ink on a soft pape
 | Claude Code | ready | `claude-code/` |
 | PowerShell 7 prompt | ready | `powershell/lighteye.ps1` |
 | VS Code | ready | `vscode/` |
-| Zed | planned | |
+| Zed | ready | `zed/` |
 
 ## Color rules
 
@@ -71,3 +71,11 @@ cd vscode
 npx @vscode/vsce package --skip-license
 code --install-extension lighteye-theme-0.1.0.vsix
 ```
+
+### Zed
+
+Copy `zed/themes/lighteye.json` to Zed's themes folder (`%APPDATA%\Zed\themes` on Windows, `~/.config/zed/themes` on macOS and Linux), then pick **LightEye** in the theme selector.
+
+For Rust, also merge `zed/rust-settings.json` into Zed's `settings.json`. It turns on semantic tokens for Rust, so anything mutable is underlined and unsafe code is bold red. A theme cannot turn that on by itself.
+
+Zed lets a theme color only the `>` mark of a Markdown quote, not its text.

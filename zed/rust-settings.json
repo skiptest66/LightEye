@@ -1,0 +1,18 @@
+{
+  "languages": { "Rust": { "semantic_tokens": "combined" } },
+  "global_lsp_settings": {
+    "semantic_token_rules": [
+      { "token_type": "variable", "token_modifiers": ["mutable"], "underline": true },
+      { "token_type": "parameter", "token_modifiers": ["mutable"], "underline": true },
+      { "token_type": "selfKeyword", "token_modifiers": ["mutable"], "underline": true },
+      { "token_type": "method", "token_modifiers": ["mutable"], "underline": true },
+      { "token_type": "static", "token_modifiers": ["mutable"], "underline": true },
+      { "token_modifiers": ["unsafe"], "foreground_color": "#CB0316", "font_weight": "bold" },
+      { "token_type": "keyword", "token_modifiers": ["controlFlow"], "style": ["keyword.control"] },
+      { "token_type": "keyword", "token_modifiers": ["async"], "style": ["keyword.control"] },
+      { "token_type": "operator", "token_modifiers": ["controlFlow"], "style": ["keyword.control"], "font_weight": "bold" },
+      { "token_type": "macroBang", "style": ["function.macro"] },
+      { "token_type": "builtinType", "style": ["type.builtin"] }
+    ]
+  }
+}
