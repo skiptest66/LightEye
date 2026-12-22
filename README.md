@@ -7,7 +7,7 @@ A light theme that is easy on the eyes and easy to read: dark ink on a soft pape
 | Windows Terminal | ready | `windows-terminal/lighteye.json` |
 | Claude Code | ready | `claude-code/` |
 | PowerShell 7 prompt | ready | `powershell/lighteye.ps1` |
-| VS Code | planned | |
+| VS Code | ready | `vscode/` |
 | Zed | planned | |
 
 ## Color rules
@@ -61,3 +61,13 @@ Inside a quote, bold and code marks show as plain text and links show as `label 
 ### PowerShell 7
 
 Add the contents of `powershell/lighteye.ps1` to your `$PROFILE`.
+
+### VS Code
+
+Build the extension and install it, then pick **LightEye** in "Preferences: Color Theme":
+
+```
+cd vscode
+npx @vscode/vsce package --skip-license
+code --install-extension lighteye-theme-0.1.0.vsix
+```

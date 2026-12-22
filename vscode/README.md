@@ -1,0 +1,10 @@
+# LightEye for VS Code
+
+A light theme that is easy on the eyes and easy to read: dark ink on a soft paper background.
+
+- Comments are green and italic, Markdown quotes are teal: neither looks like normal text.
+- Text colors are at least 4.5:1 against the background.
+- Rust with rust-analyzer: anything mutable is underlined, unsafe code is bold red, `?` and `.await` share the control-flow color, and traits are italic so they differ from structs.
+- The integrated terminal uses the same palette as LightEye for Windows Terminal.
+
+The palette and the versions for other apps are at <https://github.com/skiptest66/LightEye>.
