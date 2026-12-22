@@ -4,6 +4,7 @@
   "description": "A light theme that is easy on the eyes: dark ink on soft paper, with comments and quotes that stand out from normal text.",
   "version": "0.1.1",
   "publisher": "skiptest66",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "https://github.com/skiptest66/LightEye.git",

@@ -1,1 +1,1 @@
-{ "name": "lighteye-quotes", "version": "0.1.0", "description": "Draws > quotes in Claude replies in their own color, so they stand apart from normal text" }
+{ "name": "lighteye-quotes", "version": "0.1.0", "license": "MIT", "description": "Draws > quotes in Claude replies in their own color, so they stand apart from normal text" }

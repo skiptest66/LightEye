@@ -68,7 +68,7 @@ Build the extension and install it, then pick **LightEye** in "Preferences: Colo
 
 ```
 cd vscode
-npx @vscode/vsce package --skip-license
+npx @vscode/vsce package
 code --install-extension lighteye-theme-0.1.1.vsix
 ```
 
@@ -79,3 +79,7 @@ Copy `zed/themes/lighteye.json` to Zed's themes folder (`%APPDATA%\Zed\themes` o
 For Rust, also merge `zed/rust-settings.json` into Zed's `settings.json`. It turns on semantic tokens for Rust, so anything mutable is underlined and unsafe code is bold red. A theme cannot turn that on by itself.
 
 Zed lets a theme color only the `>` mark of a Markdown quote, not its text.
+
+## License
+
+[MIT](LICENSE)
