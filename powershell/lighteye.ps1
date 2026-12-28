@@ -1,7 +1,9 @@
-# LightEye: command-line colors by terminal palette number, so they follow the LightEye scheme.
-# The defaults draw numbers and types in white, for a dark background.
+# LightEye: command-line colors by terminal palette number, so they follow the LightEye and LightEye Dark schemes.
+# The defaults draw paths, numbers and types in white, which is almost invisible on a light background.
 if (Get-Module PSReadLine) {
     Set-PSReadLineOption -Colors @{
+        Default                = "`e[39m"
+        ContinuationPrompt     = "`e[90m"
         Command                = "`e[34m"
         Keyword                = "`e[95m"
         Variable               = "`e[35m"
@@ -13,7 +15,8 @@ if (Get-Module PSReadLine) {
         Operator               = "`e[90m"
         Comment                = "`e[3;32m"
         InlinePrediction       = "`e[3;90m"
-        ListPredictionSelected = "`e[48;2;213;225;243m"
+        ListPredictionSelected = "`e[7m"
+        ListPredictionTooltip  = "`e[3;90m"
     }
 }
 $PSStyle.FileInfo.Directory = "`e[34;1m"
