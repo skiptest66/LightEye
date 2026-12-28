@@ -2,7 +2,7 @@
   "name": "LightEye Dark",
   "base": "dark",
   "overrides": {
-    "text": "#e1dbce",
+    "text": "#e8e2d5",
     "inverseText": "#171b20",
     "inactive": "#b7bdc7",
     "inactiveShimmer": "#d3d7de",
@@ -41,7 +41,7 @@
     "userMessageBackgroundHover": "#304156",
     "bashMessageBackgroundColor": "#3a2d37",
     "memoryBackgroundColor": "#25363b",
-    "selectionBg": "#354a66",
+    "selectionBg": "#30435c",
     "composerSidebarBackground": "#1d2127",
 
     "rate_limit_fill": "#95bdf8",
