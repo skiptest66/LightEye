@@ -15,6 +15,8 @@ To see them side by side, download this repo and open `docs/index.html` in a bro
 | PowerShell 7 prompt | ready | `powershell/lighteye.ps1` |
 | VS Code | ready | `vscode/` |
 | Zed | ready | `zed/` |
+| Konsole (KDE) | ready | `konsole/` |
+| herdr desktop app | ready | `herdr/` |
 | Light/dark switch for Windows | ready | `windows/` |
 
 ## Color rules
@@ -123,6 +125,34 @@ Copy `zed/themes/lighteye.json` to Zed's themes folder (`%APPDATA%\Zed\themes` o
 For Rust, also merge `zed/rust-settings.json` into Zed's `settings.json`. It turns on semantic tokens for Rust, so anything mutable is underlined and unsafe code is bold red. A theme cannot turn that on by itself. Update both files together: the red comes from the theme.
 
 Zed lets a theme color only the `>` mark of a Markdown quote, not its text.
+
+### Konsole
+
+```
+mkdir -p ~/.local/share/konsole
+cp konsole/* ~/.local/share/konsole/
+```
+
+Open a new Konsole window, then pick a LightEye profile as the default in Settings > Manage Profiles. The profile also sets the cursor color, which a color scheme cannot. To keep a profile of your own, pick only the color scheme in its Appearance page.
+
+Konsole does not follow the light or dark mode of the desktop: change the profile by hand. It draws selected text with the text and background colors swapped, so the selection color of the palette is not used. Dim text is the palette's gray.
+
+### herdr
+
+For the herdr desktop app (`herdr-app`):
+
+```
+mkdir -p ~/.config/herdr-app/themes
+cp herdr/*.json ~/.config/herdr-app/themes/
+```
+
+Then add this to `~/.config/herdr-app/settings.json`, and herdr follows the light or dark mode of the desktop:
+
+```json
+"theme": { "light": "lighteye", "dark": "lighteye-dark" }
+```
+
+For LightEye Dark Soft, use `lighteye-dark-soft`. A theme picked inside herdr wins over this setting.
 
 ## Switch light and dark with Windows
 

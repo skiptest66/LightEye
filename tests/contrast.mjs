@@ -2,6 +2,15 @@
 import { readFileSync } from 'node:fs'
 
 const load = path => JSON.parse(readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'))
+/** The groups of an INI file, as Konsole writes them. */
+const loadIni = path => Object.fromEntries(
+  readFileSync(new URL(`../${path}`, import.meta.url), 'utf8').split(/^\[/m).slice(1).map(group => {
+    const [title, ...lines] = group.split('\n')
+    return [title.replace(/\]$/, ''), Object.fromEntries(lines.filter(Boolean).map(line => line.split('=')))]
+  }),
+)
+/** Konsole's `34,39,46` as `#22272E`. */
+const rgbToHex = rgb => rgb && '#' + rgb.split(',').map(c => Number(c).toString(16).padStart(2, '0')).join('')
 const failures = []
 const report = {}
 
@@ -72,6 +81,10 @@ function atLeast(limit, value, label) {
   if (value < limit) failures.push(`${label}: ${value.toFixed(2)}, needs ${limit}`)
 }
 
+function sameColor(label, actual, expected) {
+  if (actual?.toUpperCase() !== expected.toUpperCase()) failures.push(`${label} is ${actual}, Windows Terminal has ${expected}`)
+}
+
 function sameKeys(app, light, dark) {
   const [a, b] = [light, dark].map(colors => Object.keys(colors).sort().join())
   if (a !== b) failures.push(`${app}: the light and dark themes do not have the same keys`)
@@ -96,6 +109,7 @@ const claudeFiles = loadAll(name => `claude-code/lighteye${name}.json`)
 const [zedLight, zedDark, zedSoft] = load('zed/themes/lighteye.json').themes
 const zed = { light: zedLight.style, dark: zedDark.style, soft: zedSoft.style }
 const terminal = { light: terminalFiles.light.schemes[0], dark: terminalFiles.dark.schemes[0], soft: terminalFiles.soft.schemes[0] }
+const herdr = loadAll(name => `herdr/lighteye${name}.json`)
 const claude = { light: claudeFiles.light.overrides, dark: claudeFiles.dark.overrides, soft: claudeFiles.soft.overrides }
 const demo = JSON.parse(/id="palette">([^<]*)</.exec(readFileSync(new URL('../docs/index.html', import.meta.url), 'utf8'))[1])
 
@@ -183,6 +197,37 @@ for (const mode of ['light', 'dark', 'soft']) {
   }
   for (const name of ['brightRed', 'brightGreen', 'brightYellow', 'brightBlue', 'brightPurple', 'brightCyan']) {
     atLeast(4.5, ratio(scheme[name], paper), `Terminal ${mode} ${name}`)
+  }
+
+  // Konsole and herdr hold a copy of the Windows Terminal palette, so the checks above cover them too.
+  const palette = ['black', 'red', 'green', 'yellow', 'blue', 'purple', 'cyan', 'white'].flatMap((name, i) => [
+    [i, scheme[name]],
+    [i + 8, scheme[`bright${name[0].toUpperCase()}${name.slice(1)}`]],
+  ])
+  const file = { light: 'lighteye', dark: 'lighteye-dark', soft: 'lighteye-dark-soft' }[mode]
+  const colorscheme = loadIni(`konsole/${file}.colorscheme`)
+  const profile = loadIni(`konsole/${scheme.name}.profile`)
+  const konsoleColors = [
+    ['Background', paper], ['BackgroundIntense', paper],
+    ['Foreground', scheme.foreground], ['ForegroundIntense', scheme.foreground], ['ForegroundFaint', scheme.brightBlack],
+    ...palette.map(([i, color]) => [i < 8 ? `Color${i}` : `Color${i - 8}Intense`, color]),
+  ]
+  for (const [group, color] of konsoleColors) {
+    sameColor(`Konsole ${mode} ${group}`, rgbToHex(colorscheme[group]?.Color), color)
+  }
+  sameColor(`Konsole ${mode} cursor`, rgbToHex(profile['Cursor Options'].CustomCursorColor), scheme.cursorColor)
+  if (colorscheme.General.Description !== scheme.name || profile.General.Name !== scheme.name || profile.Appearance.ColorScheme !== file) {
+    failures.push(`Konsole ${mode}: the profile and color scheme names do not match`)
+  }
+  for (const [name, color] of [['background', paper], ['foreground', scheme.foreground], ['selection', scheme.selectionBackground], ['cursor', scheme.cursorColor]]) {
+    sameColor(`herdr ${mode} ${name}`, herdr[mode][name], color)
+  }
+  for (const [i, color] of palette) sameColor(`herdr ${mode} ansi ${i}`, herdr[mode].ansi[i], color)
+  // Without these, herdr makes up its own panel colors, and its `dim` text is only 3.2:1.
+  const panels = herdr[mode].colors
+  for (const name of ['foreground', 'muted', 'dim']) {
+    for (const place of ['chrome', 'canvas', 'popover']) atLeast(4.5, ratio(panels[name], panels[place]), `herdr ${mode} ${name} on ${place}`)
+    atLeast(4.5, ratio(panels[name], paper), `herdr ${mode} ${name} on background`)
   }
 
   // Claude Code. In light, `subtle` and the shimmer colors, which only show while something moves, are the known exceptions.
