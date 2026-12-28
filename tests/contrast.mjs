@@ -82,19 +82,34 @@ function checkCode(app, mode, tokens, background, highlights, loud) {
   for (const [name, color] of tokens) {
     const isLoud = color === loud
     atLeast(4.5, ratio(color, background), `${app} ${name} ${color}`)
-    if (mode === 'dark') atLeast(isLoud ? 54 : 60, apca(color, background), `${app} ${name} ${color} APCA`)
+    if (mode !== 'light') atLeast(isLoud ? 54 : 60, apca(color, background), `${app} ${name} ${color} APCA`)
     for (const [place, highlight] of highlights) {
       atLeast(isLoud ? 4 : 4.5, ratio(color, highlight), `${app} ${name} ${color} on ${place} ${highlight}`)
     }
   }
 }
 
-const vscode = { light: load('vscode/themes/lighteye-color-theme.json'), dark: load('vscode/themes/lighteye-dark-color-theme.json') }
-const terminal = { light: load('windows-terminal/lighteye.json').schemes[0], dark: load('windows-terminal/lighteye-dark.json').schemes[0] }
-const claude = { light: load('claude-code/lighteye.json').overrides, dark: load('claude-code/lighteye-dark.json').overrides }
-const [zedLight, zedDark] = load('zed/themes/lighteye.json').themes
-const zed = { light: zedLight.style, dark: zedDark.style }
+const loadAll = path => ({ light: load(path('')), dark: load(path('-dark')), soft: load(path('-dark-soft')) })
+const vscode = loadAll(name => `vscode/themes/lighteye${name}-color-theme.json`)
+const terminalFiles = loadAll(name => `windows-terminal/lighteye${name}.json`)
+const claudeFiles = loadAll(name => `claude-code/lighteye${name}.json`)
+const [zedLight, zedDark, zedSoft] = load('zed/themes/lighteye.json').themes
+const zed = { light: zedLight.style, dark: zedDark.style, soft: zedSoft.style }
+const terminal = { light: terminalFiles.light.schemes[0], dark: terminalFiles.dark.schemes[0], soft: terminalFiles.soft.schemes[0] }
+const claude = { light: claudeFiles.light.overrides, dark: claudeFiles.dark.overrides, soft: claudeFiles.soft.overrides }
 const demo = JSON.parse(/id="palette">([^<]*)</.exec(readFileSync(new URL('../docs/index.html', import.meta.url), 'utf8'))[1])
+
+// LightEye Dark Soft is LightEye Dark with softer body text, and nothing else.
+for (const [app, dark, soft] of [
+  ['VS Code', vscode.dark, vscode.soft],
+  ['Windows Terminal', terminalFiles.dark, terminalFiles.soft],
+  ['Claude Code', claudeFiles.dark, claudeFiles.soft],
+  ['Zed', zedDark, zedSoft],
+]) {
+  const expected = JSON.stringify(dark).toUpperCase()
+  const actual = JSON.stringify(soft).toUpperCase().replaceAll('LIGHTEYE DARK SOFT', 'LIGHTEYE DARK').replaceAll('#E1DBCE', '#E8E2D5')
+  if (actual !== expected) failures.push(`${app}: LightEye Dark Soft differs from LightEye Dark in more than its text color`)
+}
 
 sameKeys('VS Code', vscode.light.colors, vscode.dark.colors)
 sameKeys('VS Code semantic tokens', vscode.light.semanticTokenColors, vscode.dark.semanticTokenColors)
@@ -103,7 +118,7 @@ sameKeys('Zed syntax', zed.light.syntax, zed.dark.syntax)
 sameKeys('Windows Terminal', terminal.light, terminal.dark)
 sameKeys('Claude Code', claude.light, claude.dark)
 
-for (const mode of ['light', 'dark']) {
+for (const mode of ['light', 'dark', 'soft']) {
   const paper = terminal[mode].background
 
   // VS Code
@@ -191,7 +206,7 @@ for (const mode of ['light', 'dark']) {
     'unsafe APCA': apca(colors['editorError.foreground'], editor).toFixed(0),
     'unsafe to string': distance(strings, colors['editorError.foreground']).toFixed(1),
   }
-  // The demo page holds a copy of the colors.
+  // The demo page holds a copy of the colors; for soft, only the one that differs.
   const copied = {
     background: editor, text: colors['editor.foreground'], row: colors['editorGroupHeader.tabsBackground'], border: colors['widget.border'],
     muted: colors['editorLineNumber.foreground'], accent: claude[mode].claude,
@@ -205,10 +220,10 @@ for (const mode of ['light', 'dark']) {
     inactive: claude[mode].inactive, warning: claude[mode].warning, quote: claude[mode].planMode, promptBorder: claude[mode].promptBorder,
     userMessage: claude[mode].userMessageBackground,
   }
-  for (const [name, color] of Object.entries(copied)) {
+  for (const [name, color] of Object.entries(mode === 'soft' ? { text: copied.text } : copied)) {
     if (demo[mode][name] !== color.toUpperCase()) failures.push(`docs/index.html ${mode} ${name} is ${demo[mode][name]}, the theme has ${color.toUpperCase()}`)
   }
-  if (mode === 'dark') atLeast(10, distance(strings, colors['editorError.foreground']), 'VS Code dark: unsafe and strings look too alike, distance')
+  if (mode !== 'light') atLeast(10, distance(strings, colors['editorError.foreground']), 'VS Code dark themes: unsafe and strings look too alike, distance')
 }
 
 console.table(report)

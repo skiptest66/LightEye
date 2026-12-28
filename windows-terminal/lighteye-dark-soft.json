@@ -1,0 +1,51 @@
+{
+  "profiles": {
+    "defaults": {
+      "adjustIndistinguishableColors": "indexed",
+      "colorScheme": "LightEye Dark Soft",
+      "intenseTextStyle": "bold"
+    }
+  },
+  "schemes": [
+    {
+      "name": "LightEye Dark Soft",
+      "background": "#22272E",
+      "foreground": "#E1DBCE",
+      "cursorColor": "#F39A7B",
+      "selectionBackground": "#30435C",
+      "black": "#171B20",
+      "red": "#F29797",
+      "green": "#93CF97",
+      "yellow": "#E0BB73",
+      "blue": "#95BDF8",
+      "purple": "#E3A2D9",
+      "cyan": "#77CED6",
+      "white": "#CFC9BC",
+      "brightBlack": "#B7BDC7",
+      "brightRed": "#FF8A84",
+      "brightGreen": "#99E39E",
+      "brightYellow": "#F4CB75",
+      "brightBlue": "#ACCDFA",
+      "brightPurple": "#F5B0EB",
+      "brightCyan": "#85E3EB",
+      "brightWhite": "#F0EBDF"
+    }
+  ],
+  "theme": "LightEye Dark",
+  "themes": [
+    {
+      "name": "LightEye Dark",
+      "window": {
+        "applicationTheme": "dark"
+      },
+      "tabRow": {
+        "background": "#181C21",
+        "unfocusedBackground": "#1D2127"
+      },
+      "tab": {
+        "background": "terminalBackground",
+        "unfocusedBackground": "#00000000"
+      }
+    }
+  ]
+}

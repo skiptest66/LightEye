@@ -24,6 +24,11 @@
         "label": "LightEye Dark",
         "uiTheme": "vs-dark",
         "path": "./themes/lighteye-dark-color-theme.json"
+      },
+      {
+        "label": "LightEye Dark Soft",
+        "uiTheme": "vs-dark",
+        "path": "./themes/lighteye-dark-soft-color-theme.json"
       }
     ]
   }

@@ -1,15 +1,16 @@
 # LightEye
 
-Two themes that are easy on the eyes and easy to read, with a clear color of their own for quotes, notes and comments:
+Three themes that are easy on the eyes and easy to read, with a clear color of their own for quotes, notes and comments:
 
 - **LightEye**: dark ink on a soft paper background.
 - **LightEye Dark**: the same two materials swapped, soft paper tones on an ink background. No pure white, no pure black.
+- **LightEye Dark Soft**: LightEye Dark with slightly softer text.
 
-To see both side by side, download this repo and open `docs/index.html` in a browser.
+To see them side by side, download this repo and open `docs/index.html` in a browser.
 
 | App | Status | Files |
 | --- | --- | --- |
-| Windows Terminal | ready | `windows-terminal/lighteye.json`, `windows-terminal/lighteye-dark.json` |
+| Windows Terminal | ready | `windows-terminal/` |
 | Claude Code | ready | `claude-code/` |
 | PowerShell 7 prompt | ready | `powershell/lighteye.ps1` |
 | VS Code | ready | `vscode/` |
@@ -18,7 +19,7 @@ To see both side by side, download this repo and open `docs/index.html` in a bro
 
 ## Color rules
 
-- Text colors are at least 4.5:1 against the background. Body text is 14:1 in LightEye and 11.6:1 in LightEye Dark.
+- Text colors are at least 4.5:1 against the background. Body text is 14:1 in LightEye, 11.6:1 in LightEye Dark and 10.9:1 in LightEye Dark Soft.
 - Code keeps 4.5:1 on selections, search matches and diffs too. The bold red of `unsafe` code and errors keeps 4:1 there: any further and it would look like a string.
 - What goes lower: faint dividers, disabled text, the white of the light terminal palette (made for backgrounds), the bright terminal colors on a selection, and in the light Claude Code theme `subtle` and the shimmer colors of moving text.
 - `node tests/contrast.mjs` checks these rules, and GitHub runs it on every push.
@@ -28,7 +29,7 @@ To see both side by side, download this repo and open `docs/index.html` in a bro
 ## Why LightEye Dark looks the way it does
 
 - **Text is not white and the background is not black.** White on black is 21:1. Google's [Material dark theme guide](https://codelabs.developers.google.com/codelabs/design-material-darktheme) uses dark gray instead of black, and warns that pure white text on a dark background "can harm legibility". That is design advice, not a measured result.
-- **It is not washed out either.** The usual contrast ratio is [not reliable for dark mode](https://git.apcacontrast.com/documentation/APCA_in_a_Nutshell.html), so dark colors are also checked with APCA, a newer contrast model. Body text is Lc 86. APCA asks for at least 75 at 18px and prefers 90 at 14px, so LightEye Dark stops a little short of that on purpose, to stay soft. Code colors are Lc 60 or more, and `unsafe` is 54. APCA is not a standard: [WCAG 3](https://www.w3.org/TR/wcag-3.0/) has not chosen its contrast method yet.
+- **It is not washed out either.** The usual contrast ratio is [not reliable for dark mode](https://git.apcacontrast.com/documentation/APCA_in_a_Nutshell.html), so dark colors are also checked with APCA, a newer contrast model. Body text is Lc 86, or 82 in LightEye Dark Soft. APCA asks for at least 75 at 18px and prefers 90 at 14px, so both stop short of that on purpose, to stay soft. Code colors are Lc 60 or more, and `unsafe` is 54. APCA is not a standard: [WCAG 3](https://www.w3.org/TR/wcag-3.0/) has not chosen its contrast method yet.
 - **Colors are muted and about equally light.** The Material guide notes that saturated colors seem to "vibrate" on dark surfaces. Errors and unsafe code are a little more saturated, so they stand out.
 
 ## Is it better for your eyes?
@@ -69,17 +70,21 @@ Other things may well matter more than the theme: text of 14px or larger, a scre
 | Gray | `#B7BDC7` | | Accent | `#F39A7B` |
 | Selection | `#30435C` | | Tab row | `#181C21` |
 
+### LightEye Dark Soft
+
+The same as LightEye Dark, except for the text: `#E1DBCE`.
+
 ## Install
 
 ### Windows Terminal
 
-Open Settings, then "Open JSON file". Merge `windows-terminal/lighteye.json` or `windows-terminal/lighteye-dark.json` into it: each has the same shape as `settings.json`. Remove any `colorScheme` or `adjustIndistinguishableColors` set on a single profile, since it wins over the default.
+Open Settings, then "Open JSON file". Merge a file from `windows-terminal/` into it: each has the same shape as `settings.json`. Remove any `colorScheme` or `adjustIndistinguishableColors` set on a single profile, since it wins over the default.
 
 `adjustIndistinguishableColors` is part of the theme: it keeps white text readable on the paper background.
 
 ### Claude Code
 
-Copy `claude-code/lighteye.json` and `claude-code/lighteye-dark.json` to `~/.claude/themes/`, then pick **LightEye** or **LightEye Dark** in `/theme`. Code blocks in replies use the terminal's palette, so install the terminal theme too.
+Copy the `.json` files from `claude-code/` to `~/.claude/themes/`, then pick a LightEye theme in `/theme`. Code blocks in replies use the terminal's palette, so install the terminal theme too.
 
 Claude Code themes have no color for quotes. The `lighteye-quotes` mod adds one, using the theme's `planMode` color. At the prompt of a terminal session:
 
@@ -99,11 +104,11 @@ Inside a quote, bold and code marks show as plain text and links show as `label 
 
 ### PowerShell 7
 
-Add the contents of `powershell/lighteye.ps1` to your `$PROFILE`. It works with both themes.
+Add the contents of `powershell/lighteye.ps1` to your `$PROFILE`. It works with all three themes.
 
 ### VS Code
 
-Build the extension and install it, then pick **LightEye** or **LightEye Dark** in "Preferences: Color Theme":
+Build the extension and install it, then pick a LightEye theme in "Preferences: Color Theme":
 
 ```
 cd vscode
@@ -113,7 +118,7 @@ code --install-extension lighteye-theme-0.3.0.vsix
 
 ### Zed
 
-Copy `zed/themes/lighteye.json` to Zed's themes folder (`%APPDATA%\Zed\themes` on Windows, `~/.config/zed/themes` on macOS and Linux), then pick **LightEye** or **LightEye Dark** in the theme selector. The file holds both.
+Copy `zed/themes/lighteye.json` to Zed's themes folder (`%APPDATA%\Zed\themes` on Windows, `~/.config/zed/themes` on macOS and Linux), then pick a LightEye theme in the theme selector. The file holds all three.
 
 For Rust, also merge `zed/rust-settings.json` into Zed's `settings.json`. It turns on semantic tokens for Rust, so anything mutable is underlined and unsafe code is bold red. A theme cannot turn that on by itself. Update both files together: the red comes from the theme.
 
@@ -121,9 +126,9 @@ Zed lets a theme color only the `>` mark of a Markdown quote, not its text.
 
 ## Switch light and dark with Windows
 
-Set each app up once, after installing both themes:
+Set each app up once, after installing the themes. To use LightEye Dark Soft at night, write its name instead of `LightEye Dark`, except in Windows Terminal's `theme` line, which both share:
 
-- **Windows Terminal**, `settings.json`, with the `schemes` and `themes` entries of both files:
+- **Windows Terminal**, `settings.json`, with the `schemes` and `themes` entries of the files you use:
 
   ```json
   "profiles": { "defaults": { "colorScheme": { "light": "LightEye", "dark": "LightEye Dark" } } },
@@ -144,7 +149,7 @@ Set each app up once, after installing both themes:
   "theme": { "mode": "system", "light": "LightEye", "dark": "LightEye Dark" }
   ```
 
-- **Claude Code**: run `windows\lighteye.cmd install`, then pick **LightEye Auto** in `/theme`. Claude Code cannot pair two themes, so the script swaps the contents of this one, and open sessions follow.
+- **Claude Code**: run `windows\lighteye.cmd install`, then pick **LightEye Auto** in `/theme`. Claude Code cannot pair two themes, so the script swaps the contents of this one, and open sessions follow. For LightEye Dark Soft, first run `setx LIGHTEYE_DARK lighteye-dark-soft`.
 
 Then switch in any of these ways:
 

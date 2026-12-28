@@ -30,7 +30,9 @@ function Sync-ClaudeTheme {
     $lock = New-Object Threading.Mutex($false, 'LightEyeClaudeTheme')
     [void]$lock.WaitOne()
     try {
-        $source = if (Test-LightMode) { 'lighteye.json' } else { 'lighteye-dark.json' }
+        # Set LIGHTEYE_DARK to lighteye-dark-soft to use that theme in dark mode.
+        $dark = [Environment]::GetEnvironmentVariable('LIGHTEYE_DARK', 'User')
+        $source = if (Test-LightMode) { 'lighteye.json' } elseif ($dark) { "$dark.json" } else { 'lighteye-dark.json' }
         $theme = [IO.File]::ReadAllText("$PSScriptRoot\..\claude-code\$source") -replace '"name": "[^"]*"', '"name": "LightEye Auto"'
         if (-not (Test-Path $target) -or [IO.File]::ReadAllText($target) -ne $theme) {
             [void](New-Item -ItemType Directory -Force (Split-Path $target))

@@ -50,7 +50,7 @@
   .value { font: 13px/1.3 "Cascadia Code", Consolas, ui-monospace, monospace; color: var(--muted); }
   .options { background: var(--background); color: var(--text); padding: 28px 40px; border-block: 1px solid var(--border); }
   .options > * { max-width: 1280px; margin-inline: auto; }
-  .samples { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 16px; }
+  .samples { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 16px; }
   .samples p { margin: 12px 16px 0 0; }
   .block { height: 56px; }
 
@@ -63,7 +63,7 @@
     .hero .side { padding-block: 36px 28px; }
     .bar .light { display: none; }
     .options { padding: 24px 18px; }
-    .samples { grid-template-columns: 1fr 1fr; row-gap: 20px; }
+    .samples p { margin-right: 10px; }
   }
 </style>
 </head>
@@ -89,12 +89,13 @@
     "find": "#584116", "otherFind": "#49402D", "addedLine": "#2A3B36", "addedText": "#324C3E", "removedLine": "#3E3035", "removedText": "#593B3E",
     "red": "#F29797", "green": "#93CF97", "yellow": "#E0BB73", "blue": "#95BDF8", "purple": "#E3A2D9", "cyan": "#77CED6",
     "gray": "#B7BDC7", "inactive": "#B7BDC7", "warning": "#E0BB73", "quote": "#77CED6", "promptBorder": "#969EAA", "userMessage": "#2A333F"
-  }
+  },
+  "soft": { "text": "#E1DBCE" }
 }
 </script>
 <script>
 const palette = JSON.parse(document.getElementById('palette').textContent)
-const darkTexts = [['Softer', '#E1DBCE'], ['Current', palette.dark.text], ['Brighter', '#ECE6DA'], ['Pure white', '#FFFFFF']]
+const darkTexts = [['Dark', palette.dark.text], ['Dark Soft', palette.soft.text], ['Pure white', '#FFFFFF']]
 
 // [[role:text]] colors text; {{role|...}} wraps colored text in a highlight.
 const paint = source => source
@@ -181,7 +182,7 @@ const intro = {
   dark: 'The same two materials swapped: soft paper tones on ink.',
 }
 const picker = `<div role="radiogroup" aria-labelledby="picker"><span id="picker">Dark text</span>${darkTexts.map(([name, color]) =>
-  `<label><input type="radio" name="text" value="${color}"${name === 'Current' ? ' checked' : ''}>${name}</label>`).join('')}</div>`
+  `<label><input type="radio" name="text" value="${color}"${name === 'Dark' ? ' checked' : ''}>${name}</label>`).join('')}</div>`
 
 const sections = [
   ['bar', mode => (mode === 'light'
@@ -199,8 +200,8 @@ const sections = [
 ]
 
 // The options differ too little to notice one after the other, so they are also shown touching.
-const options = `<section class="options dark"><h2>Dark text options</h2>
-  <div class="quiet">Our three are close on purpose. Pure white is here for comparison only.</div>
+const options = `<section class="options dark"><h2>Dark and Dark Soft</h2>
+  <div class="quiet">Two themes that differ only in their text. Pure white is here for comparison.</div>
   <div class="samples">${darkTexts.map(([name, color]) => `<div style="color:${color}"><div class="block" style="background:${color}"></div>
     <p><strong>${name}</strong><br>${color} ${ratio(color, palette.dark.background)}</p>
     <p>Reading a long page of text should feel calm, not bright.</p></div>`).join('')}</div></section>`
