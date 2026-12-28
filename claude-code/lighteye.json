@@ -20,7 +20,7 @@
 
     "permission": "#3a45c4",
     "permissionShimmer": "#5f6ae0",
-    "promptBorder": "#6b7280",
+    "promptBorder": "#666d7b",
     "promptBorderShimmer": "#9299a6",
     "planMode": "#016770",
     "autoAccept": "#7a2fb5",
@@ -41,7 +41,7 @@
     "userMessageBackgroundHover": "#d5e1f3",
     "bashMessageBackgroundColor": "#f6e4ee",
     "memoryBackgroundColor": "#e0eef0",
-    "selectionBg": "#b9d3f5",
+    "selectionBg": "#c6dbf7",
     "composerSidebarBackground": "#f1ede2",
 
     "rate_limit_fill": "#174eba",
@@ -54,7 +54,7 @@
     "green_FOR_SUBAGENTS_ONLY": "#1c6d26",
     "yellow_FOR_SUBAGENTS_ONLY": "#7e5403",
     "purple_FOR_SUBAGENTS_ONLY": "#7a2fb5",
-    "orange_FOR_SUBAGENTS_ONLY": "#b04500",
+    "orange_FOR_SUBAGENTS_ONLY": "#a13e00",
     "pink_FOR_SUBAGENTS_ONLY": "#b0126b",
     "cyan_FOR_SUBAGENTS_ONLY": "#016770"
   }
