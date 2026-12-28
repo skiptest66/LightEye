@@ -5,6 +5,8 @@ Two themes that are easy on the eyes and easy to read, with a clear color of the
 - **LightEye**: dark ink on a soft paper background.
 - **LightEye Dark**: the same two materials swapped, soft paper tones on an ink background. No pure white, no pure black.
 
+To see both side by side, download this repo and open `docs/index.html` in a browser.
+
 | App | Status | Files |
 | --- | --- | --- |
 | Windows Terminal | ready | `windows-terminal/lighteye.json`, `windows-terminal/lighteye-dark.json` |

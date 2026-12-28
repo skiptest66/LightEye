@@ -94,6 +94,7 @@ const terminal = { light: load('windows-terminal/lighteye.json').schemes[0], dar
 const claude = { light: load('claude-code/lighteye.json').overrides, dark: load('claude-code/lighteye-dark.json').overrides }
 const [zedLight, zedDark] = load('zed/themes/lighteye.json').themes
 const zed = { light: zedLight.style, dark: zedDark.style }
+const demo = JSON.parse(/id="palette">([^<]*)</.exec(readFileSync(new URL('../docs/index.html', import.meta.url), 'utf8'))[1])
 
 sameKeys('VS Code', vscode.light.colors, vscode.dark.colors)
 sameKeys('VS Code semantic tokens', vscode.light.semanticTokenColors, vscode.dark.semanticTokenColors)
@@ -178,7 +179,8 @@ for (const mode of ['light', 'dark']) {
     }
   }
 
-  const strings = tokenColors.find(rule => rule.name === 'String').settings.foreground
+  const token = name => tokenColors.find(rule => rule.name === name).settings.foreground
+  const strings = token('String')
   const code = vscodeTokens.map(([, color]) => color).filter(color => color !== colors['editorError.foreground'])
   report[mode] = {
     'body ratio': ratio(scheme.foreground, paper).toFixed(1),
@@ -188,6 +190,23 @@ for (const mode of ['light', 'dark']) {
     'unsafe ratio': ratio(colors['editorError.foreground'], editor).toFixed(1),
     'unsafe APCA': apca(colors['editorError.foreground'], editor).toFixed(0),
     'unsafe to string': distance(strings, colors['editorError.foreground']).toFixed(1),
+  }
+  // The demo page holds a copy of the colors.
+  const copied = {
+    background: editor, text: colors['editor.foreground'], row: colors['editorGroupHeader.tabsBackground'], border: colors['widget.border'],
+    muted: colors['editorLineNumber.foreground'], accent: claude[mode].claude,
+    comment: token('Comment'), string: strings, number: token('Number and constant'), function: token('Function'), type: token('Type and namespace'),
+    keyword: token('Declaration keyword'), control: token('Control flow and import'), property: token('Property and key'),
+    decorator: token('Decorator and annotation'), escape: token('Regular expression and escape'), unsafe: token('Rust unsafe'),
+    selection: on('editor.selectionBackground'), find: on('editor.findMatchBackground'), otherFind: on('editor.findMatchHighlightBackground'),
+    addedLine, addedText: over(colors['diffEditor.insertedTextBackground'], addedLine),
+    removedLine, removedText: over(colors['diffEditor.removedTextBackground'], removedLine),
+    red: scheme.red, green: scheme.green, yellow: scheme.yellow, blue: scheme.blue, purple: scheme.purple, cyan: scheme.cyan, gray: scheme.brightBlack,
+    inactive: claude[mode].inactive, warning: claude[mode].warning, quote: claude[mode].planMode, promptBorder: claude[mode].promptBorder,
+    userMessage: claude[mode].userMessageBackground,
+  }
+  for (const [name, color] of Object.entries(copied)) {
+    if (demo[mode][name] !== color.toUpperCase()) failures.push(`docs/index.html ${mode} ${name} is ${demo[mode][name]}, the theme has ${color.toUpperCase()}`)
   }
   if (mode === 'dark') atLeast(10, distance(strings, colors['editorError.foreground']), 'VS Code dark: unsafe and strings look too alike, distance')
 }

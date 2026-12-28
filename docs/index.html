@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LightEye: light and dark, side by side</title>
+<meta name="description" content="A live preview of LightEye and LightEye Dark: code, diffs, a terminal, Claude Code and the palette, side by side.">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #22272E; font: 16px/1.55 "Segoe UI", system-ui, sans-serif; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; }
+  .side { background: var(--background); color: var(--text); padding: 28px 40px; min-width: 0; }
+  .side > * { max-width: 600px; }
+  .light > * { margin-left: auto; }
+  h1, h2, .h2 { font-family: "Palatino Linotype", Palatino, "Iowan Old Style", Georgia, serif; font-weight: 700; margin-block: 0; }
+  h1 { font-size: clamp(34px, 4.6vw, 60px); line-height: 1.05; letter-spacing: -.015em; }
+  h2, .h2 { font-size: 22px; line-height: 1.3; margin-bottom: 12px; }
+  p { margin-block: 14px 0; }
+  a { color: var(--keyword); text-underline-offset: 3px; }
+  .hero .side { padding-block: 64px 36px; }
+  .quiet { color: var(--muted); }
+
+  .bar { position: sticky; top: 0; z-index: 1; }
+  .bar .side { background: var(--row); border-bottom: 1px solid var(--border); padding-block: 8px; }
+  .bar .side > * { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; min-height: 32px; }
+  label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+  input { accent-color: var(--accent); margin: 0; }
+  :focus-visible { outline: 2px solid var(--keyword); outline-offset: 3px; }
+
+  pre { font: 14px/1.6 "Cascadia Code", "Cascadia Mono", Consolas, ui-monospace, Menlo, monospace; margin-block: 0; overflow-x: auto; border: 1px solid var(--border); border-radius: 6px; padding: 14px 0; }
+  .line { display: block; min-width: max-content; padding: 0 16px; min-height: 1.6em; }
+  .muted { display: inline-block; width: 3ch; margin-right: 2ch; text-align: right; user-select: none; }
+  .comment, .quote { font-style: italic; }
+  .unsafe { font-weight: 700; }
+  .selection { background: var(--selection); }
+  .find { background: var(--find); outline: 1px solid var(--function); }
+  .otherFind { background: var(--otherFind); }
+  .addedLine { background: var(--addedLine); }
+  .addedText { background: var(--addedText); }
+  .removedLine { background: var(--removedLine); }
+  .removedText { background: var(--removedText); }
+  .userMessage { background: var(--userMessage); }
+  .rule { border-top: 1px solid var(--promptBorder); margin-top: 8px; padding-top: 6px; }
+  .quote { border-left: 3px solid var(--quote); margin-left: 16px; padding-left: 12px; }
+
+  ul { list-style: none; padding: 0; margin-block: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px 18px; }
+  li { display: grid; grid-template-columns: 36px 1fr; gap: 0 10px; align-items: center; }
+  .swatch { grid-row: span 2; width: 36px; height: 36px; border-radius: 6px; border: 1px solid var(--border); }
+  .role { line-height: 1.25; }
+  .value { font: 13px/1.3 "Cascadia Code", Consolas, ui-monospace, monospace; color: var(--muted); }
+  .last .side { padding-bottom: 72px; }
+
+  @media (max-width: 900px) {
+    .pair { grid-template-columns: 1fr; }
+    .side { padding: 24px 18px; }
+    .side > * { max-width: none; }
+    .hero .side { padding-block: 36px 28px; }
+    .bar .light { display: none; }
+  }
+</style>
+</head>
+<body>
+<noscript><p style="color:#E8E2D5;padding:24px">This preview is drawn with JavaScript.</p></noscript>
+<main></main>
+
+<!-- Copied from the theme files: a page opened from disk cannot read them. tests/contrast.mjs checks that they match. -->
+<script type="application/json" id="palette">
+{
+  "light": {
+    "background": "#F9F7F0", "text": "#22272E", "row": "#E6E0D2", "border": "#CFC8B8", "muted": "#666D7B", "accent": "#B8481F",
+    "comment": "#1C6D26", "string": "#AC0311", "number": "#A13E00", "function": "#7E5403", "type": "#016770", "keyword": "#174EBA",
+    "control": "#891E90", "property": "#33507A", "decorator": "#7A2FB5", "escape": "#A30E9E", "unsafe": "#CB0316", "selection": "#C6DBF7",
+    "find": "#FADB98", "otherFind": "#F5E4B5", "addedLine": "#DFF0DA", "addedText": "#C3E5C0", "removedLine": "#FAE3DD", "removedText": "#F7D1CB",
+    "red": "#AC0311", "green": "#1C6D26", "yellow": "#7E5403", "blue": "#174EBA", "purple": "#891E90", "cyan": "#016770",
+    "gray": "#575E69", "inactive": "#5D6470", "warning": "#8A4B00", "quote": "#016770", "promptBorder": "#666D7B", "userMessage": "#E3EBF7"
+  },
+  "dark": {
+    "background": "#22272E", "text": "#E8E2D5", "row": "#181C21", "border": "#3D4550", "muted": "#969EAA", "accent": "#F39A7B",
+    "comment": "#93CF97", "string": "#F4B0AF", "number": "#EDAA75", "function": "#E0BB73", "type": "#77CED6", "keyword": "#95BDF8",
+    "control": "#E3A2D9", "property": "#B4C9E5", "decorator": "#C6ABF0", "escape": "#F5B0EB", "unsafe": "#FF8A84", "selection": "#30435C",
+    "find": "#584116", "otherFind": "#49402D", "addedLine": "#2A3B36", "addedText": "#324C3E", "removedLine": "#3E3035", "removedText": "#593B3E",
+    "red": "#F29797", "green": "#93CF97", "yellow": "#E0BB73", "blue": "#95BDF8", "purple": "#E3A2D9", "cyan": "#77CED6",
+    "gray": "#B7BDC7", "inactive": "#B7BDC7", "warning": "#E0BB73", "quote": "#77CED6", "promptBorder": "#969EAA", "userMessage": "#2A333F"
+  }
+}
+</script>
+<script>
+const palette = JSON.parse(document.getElementById('palette').textContent)
+const darkTexts = [['Softer', '#E1DBCE'], ['Current', palette.dark.text], ['Brighter', '#ECE6DA']]
+
+// [[role:text]] colors text; {{role|...}} wraps colored text in a highlight.
+const paint = source => source
+  .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+  .replace(/\[\[(\w+):(.*?)\]\]/g, '<span class="$1" style="color:var(--$1)">$2</span>')
+  .replace(/\{\{(\w+)\|(.*?)\}\}/g, '<span class="$1">$2</span>')
+const block = (lines, label) => `<pre tabindex="0" aria-label="${label}">${lines.join('')}</pre>`
+const line = (source, className = '') => `<span class="line ${className}">${paint(source)}</span>`
+const numbered = (source, i) => line(`[[muted:${i + 1}]]${source}`)
+
+function ratio(a, b) {
+  const luminance = hex => [1, 3, 5]
+    .map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map(c => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+    .reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0)
+  const [low, high] = [luminance(a), luminance(b)].sort((x, y) => x - y)
+  return `${((high + 0.05) / (low + 0.05)).toFixed(1)}:1`
+}
+
+const code = block([
+  '[[comment:/// Reads a counter from shared memory.]]',
+  '[[keyword:pub struct]] [[type:Counter]] {',
+  '    [[property:name]]: [[type:String]],',
+  '    [[property:limit]]: [[keyword:u32]],',
+  '}',
+  '',
+  '[[keyword:impl]] [[type:Counter]] {',
+  '    [[keyword:fn]] [[function:read]](&[[keyword:self]]) -> [[type:Option]]<[[keyword:u32]]> {',
+  '        [[keyword:let]] value = [[unsafe:unsafe]] { [[unsafe:load]]([[keyword:self]]) };',
+  '        [[control:if]] value > [[number:4200]] {',
+  '            [[decorator:warn!]]([[string:"over the limit:]] [[escape:{}]][[string:"]], value);',
+  '            [[control:return]] [[number:None]];',
+  '        }',
+  '        [[number:Some]](value)',
+  '    }',
+  '}',
+].map(numbered), 'Rust code')
+
+const highlights = block([
+  '{{selection|[[keyword:let]] total = [[function:sum]](items, [[number:42]]); [[comment:// selected]]}}',
+  '[[keyword:let]] {{find|[[function:total]]}} = [[string:"current search match"]];',
+  '[[keyword:let]] {{otherFind|[[function:total]]}} = [[string:"other search match"]];',
+].map(source => line(source)), 'Selected text and search matches')
+
+const diff = block([
+  line('  [[keyword:fn]] [[function:limit]]() -> [[keyword:u32]] {'),
+  line('-     [[comment:// too low]] {{removedText|[[number:42]]}}', 'removedLine'),
+  line('+     [[comment:// raised]] {{addedText|[[number:4200]]}}', 'addedLine'),
+  line('  }'),
+], 'A diff')
+
+const terminal = block([
+  'PS C:\\github> [[blue:cd]] .\\LightEye\\',
+  'PS C:\\github\\LightEye> [[blue:Get-ChildItem]] [[gray:-Path]] [[cyan:"docs"]] [[gray:-Depth]] [[yellow:2]]',
+  'PS C:\\github\\LightEye> [[blue:git]] status [[gray:--short]]',
+  '[[red: M]] README.md',
+  '[[green:A ]] docs/index.html',
+  '[[red:red]] [[green:green]] [[yellow:yellow]] [[blue:blue]] [[purple:purple]] [[cyan:cyan]] [[gray:gray]]',
+].map(source => line(source)), 'A PowerShell session')
+
+const claude = block([
+  line('> make the dim text easier to read', 'userMessage'),
+  line(''),
+  line('[[accent:●]] The status line now uses a lighter gray.'),
+  line(''),
+  `<span class="line quote" style="color:var(--quote)">A quote never shares the body text's color.</span>`,
+  line(''),
+  line('[[inactive:Cogitated for 7s · done 3:45 PM]]'),
+  line('❯ ', 'rule'),
+  line('[[inactive:ctx 179k (18%) │ main]]', 'rule'),
+  line('[[warning:⏵⏵ auto mode on]] [[inactive:(shift+tab to cycle)]]'),
+], 'A Claude Code session')
+
+const roles = {
+  text: 'Text', comment: 'Comment', string: 'String', number: 'Number', function: 'Function', type: 'Type',
+  keyword: 'Keyword', control: 'Control flow', property: 'Property', decorator: 'Macro', escape: 'Escape', unsafe: 'Unsafe, errors',
+}
+const swatches = colors => `<ul>${Object.entries(roles).map(([key, role]) =>
+  `<li><span class="swatch" style="background:var(--${key})"></span><span class="role">${role}</span>
+   <span class="value" data-key="${key}">${colors[key]} ${ratio(colors[key], colors.background)}</span></li>`).join('')}</ul>`
+
+const intro = {
+  light: 'Dark ink on a soft paper background.',
+  dark: 'The same two materials swapped: soft paper tones on ink.',
+}
+const picker = `<div role="radiogroup" aria-labelledby="picker"><span id="picker">Dark text</span>${darkTexts.map(([name, color]) =>
+  `<label><input type="radio" name="text" value="${color}"${name === 'Current' ? ' checked' : ''}>${name}</label>`).join('')}</div>`
+
+const sections = [
+  ['bar', mode => (mode === 'light'
+    ? '<div><a href="https://github.com/skiptest66/LightEye">LightEye on GitHub</a></div>'
+    : picker)],
+  ['hero', (mode, colors) => `<h1>${mode === 'light' ? 'LightEye' : 'LightEye Dark'}</h1>
+    <p>${intro[mode]}</p>
+    <p class="quiet">Body text <span data-ratio>${ratio(colors.text, colors.background)}</span> against the background. White on black is 21:1.</p>`],
+  ['', () => code, 'Code'],
+  ['', () => highlights, 'Selection and search'],
+  ['', () => diff, 'Diff'],
+  ['', () => terminal, 'Terminal'],
+  ['', () => claude, 'Claude Code'],
+  ['last', (mode, colors) => swatches(colors), 'Palette and contrast'],
+]
+
+// The dark column repeats each heading for the eye only.
+const heading = (mode, title) => !title ? '' : mode === 'light' ? `<h2>${title}</h2>` : `<div class="h2" aria-hidden="true">${title}</div>`
+document.querySelector('main').innerHTML = sections.map(([className, draw, title]) =>
+  `<section class="pair ${className}">${['light', 'dark'].map(mode =>
+    `<div class="side ${mode}">${heading(mode, title)}${draw(mode, palette[mode])}</div>`).join('')}</section>`).join('')
+
+for (const mode of ['light', 'dark']) {
+  for (const side of document.querySelectorAll(`.${mode}`)) {
+    side.style.colorScheme = mode
+    for (const [key, color] of Object.entries(palette[mode])) side.style.setProperty(`--${key}`, color)
+  }
+}
+
+document.querySelector('[role=radiogroup]').addEventListener('change', event => {
+  const contrast = ratio(event.target.value, palette.dark.background)
+  for (const side of document.querySelectorAll('.dark')) side.style.setProperty('--text', event.target.value)
+  document.querySelector('.dark [data-ratio]').textContent = contrast
+  document.querySelector('.dark [data-key=text]').textContent = `${event.target.value} ${contrast}`
+})
+</script>
+</body>
+</html>
