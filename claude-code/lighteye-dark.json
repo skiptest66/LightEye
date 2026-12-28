@@ -4,9 +4,9 @@
   "overrides": {
     "text": "#e1dbce",
     "inverseText": "#171b20",
-    "inactive": "#9ea6b2",
-    "inactiveShimmer": "#bcc2cb",
-    "subtle": "#7f8894",
+    "inactive": "#b7bdc7",
+    "inactiveShimmer": "#d3d7de",
+    "subtle": "#969eaa",
     "suggestion": "#95bdf8",
     "remember": "#95bdf8",
     "claude": "#f39a7b",
