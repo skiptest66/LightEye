@@ -1,0 +1,200 @@
+// Checks the contrast of every LightEye text color. Run: node tests/contrast.mjs
+import { readFileSync } from 'node:fs'
+
+const load = path => JSON.parse(readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'))
+const failures = []
+const report = {}
+
+// --- Color math. A color is '#RRGGBB' or '#RRGGBBAA'. ---
+
+const channels = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16))
+const linear = hex => channels(hex).map(c => ((c /= 255) <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+const luminance = hex => linear(hex).reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0)
+
+/** The solid color seen when `hex` is drawn over `below`. */
+function over(hex, below) {
+  const alpha = hex.length === 9 ? parseInt(hex.slice(7), 16) / 255 : 1
+  const under = channels(below)
+  const mixed = channels(hex).map((c, i) => Math.round(c * alpha + under[i] * (1 - alpha)))
+  return '#' + mixed.map(c => c.toString(16).padStart(2, '0')).join('')
+}
+
+/** WCAG 2 contrast ratio, 1 to 21. */
+function ratio(text, background) {
+  const [dark, light] = [luminance(over(text, background)), luminance(background)].sort((a, b) => a - b)
+  return (light + 0.05) / (dark + 0.05)
+}
+
+/** APCA 0.0.98G lightness contrast, without its sign. */
+function apca(text, background) {
+  const [t, b] = [text, background].map(hex => {
+    const y = channels(hex).reduce((sum, c, i) => sum + (c / 255) ** 2.4 * [0.2126729, 0.7151522, 0.072175][i], 0)
+    return y < 0.022 ? y + (0.022 - y) ** 1.414 : y
+  })
+  const contrast = b > t ? (b ** 0.56 - t ** 0.57) * 1.14 : (t ** 0.62 - b ** 0.65) * 1.14
+  return contrast < 0.1 ? 0 : (contrast - 0.027) * 100
+}
+
+/** CIEDE2000 distance between two colors. */
+function distance(first, second) {
+  const rad = degrees => (degrees * Math.PI) / 180
+  const lab = hex => {
+    const [r, g, b] = linear(hex)
+    const [x, y, z] = [
+      (0.4124564 * r + 0.3575761 * g + 0.1804375 * b) / 0.95047,
+      0.2126729 * r + 0.7151522 * g + 0.072175 * b,
+      (0.0193339 * r + 0.119192 * g + 0.9503041 * b) / 1.08883,
+    ].map(t => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116))
+    return [116 * y - 16, 500 * (x - y), 200 * (y - z)]
+  }
+  const [[l1, a1, b1], [l2, a2, b2]] = [lab(first), lab(second)]
+  const pow7 = c => Math.sqrt(c ** 7 / (c ** 7 + 25 ** 7))
+  const stretch = 1.5 - 0.5 * pow7((Math.hypot(a1, b1) + Math.hypot(a2, b2)) / 2)
+  const [c1, c2] = [Math.hypot(a1 * stretch, b1), Math.hypot(a2 * stretch, b2)]
+  const hue = (a, b) => ((Math.atan2(b, a * stretch) * 180) / Math.PI + 360) % 360
+  const [h1, h2] = [hue(a1, b1), hue(a2, b2)]
+  const turn = h2 - h1 > 180 ? h2 - h1 - 360 : h2 - h1 < -180 ? h2 - h1 + 360 : h2 - h1
+  const h = (h1 + turn / 2 + 360) % 360
+  const c = (c1 + c2) / 2
+  const light = ((l1 + l2) / 2 - 50) ** 2
+  const t =
+    1 - 0.17 * Math.cos(rad(h - 30)) + 0.24 * Math.cos(rad(2 * h)) + 0.32 * Math.cos(rad(3 * h + 6)) - 0.2 * Math.cos(rad(4 * h - 63))
+  const dl = (l2 - l1) / (1 + (0.015 * light) / Math.sqrt(20 + light))
+  const dc = (c2 - c1) / (1 + 0.045 * c)
+  const dh = (2 * Math.sqrt(c1 * c2) * Math.sin(rad(turn / 2))) / (1 + 0.015 * c * t)
+  const rotate = -2 * pow7(c) * Math.sin(rad(60 * Math.exp(-(((h - 275) / 25) ** 2))))
+  return Math.sqrt(dl ** 2 + dc ** 2 + dh ** 2 + rotate * dc * dh)
+}
+
+// --- Checks ---
+
+function atLeast(limit, value, label) {
+  if (value < limit) failures.push(`${label}: ${value.toFixed(2)}, needs ${limit}`)
+}
+
+function sameKeys(app, light, dark) {
+  const [a, b] = [light, dark].map(colors => Object.keys(colors).sort().join())
+  if (a !== b) failures.push(`${app}: the light and dark themes do not have the same keys`)
+}
+
+/** Code colors on the editor background and on every highlight. `loud` is the bold red of unsafe code and errors. */
+function checkCode(app, mode, tokens, background, highlights, loud) {
+  for (const [name, color] of tokens) {
+    const isLoud = color === loud
+    atLeast(4.5, ratio(color, background), `${app} ${name} ${color}`)
+    if (mode === 'dark') atLeast(isLoud ? 54 : 60, apca(color, background), `${app} ${name} ${color} APCA`)
+    for (const [place, highlight] of highlights) {
+      atLeast(isLoud ? 4 : 4.5, ratio(color, highlight), `${app} ${name} ${color} on ${place} ${highlight}`)
+    }
+  }
+}
+
+const vscode = { light: load('vscode/themes/lighteye-color-theme.json'), dark: load('vscode/themes/lighteye-dark-color-theme.json') }
+const terminal = { light: load('windows-terminal/lighteye.json').schemes[0], dark: load('windows-terminal/lighteye-dark.json').schemes[0] }
+const claude = { light: load('claude-code/lighteye.json').overrides, dark: load('claude-code/lighteye-dark.json').overrides }
+const [zedLight, zedDark] = load('zed/themes/lighteye.json').themes
+const zed = { light: zedLight.style, dark: zedDark.style }
+
+sameKeys('VS Code', vscode.light.colors, vscode.dark.colors)
+sameKeys('VS Code semantic tokens', vscode.light.semanticTokenColors, vscode.dark.semanticTokenColors)
+sameKeys('Zed', zed.light, zed.dark)
+sameKeys('Zed syntax', zed.light.syntax, zed.dark.syntax)
+sameKeys('Windows Terminal', terminal.light, terminal.dark)
+sameKeys('Claude Code', claude.light, claude.dark)
+
+for (const mode of ['light', 'dark']) {
+  const paper = terminal[mode].background
+
+  // VS Code
+  const { colors, tokenColors, semanticTokenColors } = vscode[mode]
+  const editor = colors['editor.background']
+  const on = key => over(colors[key], editor)
+  const addedLine = on('diffEditor.insertedLineBackground')
+  const removedLine = on('diffEditor.removedLineBackground')
+  const vscodeTokens = [
+    ...tokenColors.map(rule => [rule.name, rule.settings.foreground]),
+    ...Object.entries(semanticTokenColors).map(([name, style]) => [name, style.foreground ?? style]),
+  ].filter(([, color]) => typeof color === 'string')
+  const vscodeHighlights = [
+    ...['selection', 'findMatch', 'findMatchHighlight', 'wordHighlight', 'wordHighlightStrong', 'lineHighlight'].map(name => [name, on(`editor.${name}Background`)]),
+    ['added line', addedLine],
+    ['added text', over(colors['diffEditor.insertedTextBackground'], addedLine)],
+    ['removed line', removedLine],
+    ['removed text', over(colors['diffEditor.removedTextBackground'], removedLine)],
+  ]
+  checkCode(`VS Code ${mode}`, mode, vscodeTokens, editor, vscodeHighlights, colors['editorError.foreground'])
+  for (const key of ['editorLineNumber.foreground', 'editorGhostText.foreground', 'editorCodeLens.foreground', 'descriptionForeground']) {
+    atLeast(4.5, ratio(colors[key], editor), `VS Code ${mode} ${key}`)
+  }
+  for (const key of ['input', 'dropdown', 'checkbox']) {
+    atLeast(3, ratio(colors[`${key}.border`], colors[`${key}.background`]), `VS Code ${mode} ${key}.border`)
+  }
+  for (const key of Object.keys(colors).filter(key => key.endsWith('oreground') && !/disabled/i.test(key))) {
+    const background = colors[key.replace(/foreground$/, 'background').replace(/Foreground$/, 'Background')]
+    if (background) atLeast(4.5, ratio(colors[key], over(background, editor)), `VS Code ${mode} ${key}`)
+  }
+
+  // Zed
+  const style = zed[mode]
+  const zedOn = (key, below = style['editor.background']) => over(style[key], below)
+  const zedHighlights = [
+    ['selection', over(style.players[0].selection, style['editor.background'])],
+    ...['search.match_background', 'search.active_match_background', 'editor.active_line.background', 'editor.document_highlight.read_background', 'editor.document_highlight.write_background'].map(key => [key, zedOn(key)]),
+    ...['added', 'deleted'].flatMap(kind => {
+      const line = style[`editor.diff_hunk.${kind}.background`]
+      return [[`${kind} line`, line], [`${kind} text`, zedOn(`version_control.word_${kind}`, line)]]
+    }),
+  ]
+  // Inlay hints and predictions are not code: they only have to be readable on the editor background.
+  const zedTokens = Object.entries(style.syntax)
+    .filter(([name, token]) => token.color && name !== 'hint' && name !== 'predictive')
+    .map(([name, token]) => [name, token.color])
+  checkCode(`Zed ${mode}`, mode, zedTokens, style['editor.background'], zedHighlights, style.syntax.unsafe.color)
+  for (const key of ['text', 'text.muted', 'text.placeholder', 'text.accent']) {
+    for (const place of ['background', 'panel.background', 'elevated_surface.background', 'editor.background']) {
+      atLeast(4.5, ratio(style[key], style[place]), `Zed ${mode} ${key} on ${place}`)
+    }
+  }
+  for (const [name, color] of [['line number', style['editor.line_number']], ['hint', style.syntax.hint.color], ['predictive', style.syntax.predictive.color]]) {
+    atLeast(4.5, ratio(color, style['editor.background']), `Zed ${mode} ${name}`)
+  }
+
+  // Windows Terminal. The palette's black and white are background colors as much as text colors.
+  const scheme = terminal[mode]
+  for (const name of ['foreground', 'red', 'green', 'yellow', 'blue', 'purple', 'cyan', 'brightBlack']) {
+    atLeast(4.5, ratio(scheme[name], paper), `Terminal ${mode} ${name}`)
+    atLeast(4.5, ratio(scheme[name], scheme.selectionBackground), `Terminal ${mode} ${name} on selection`)
+  }
+  for (const name of ['brightRed', 'brightGreen', 'brightYellow', 'brightBlue', 'brightPurple', 'brightCyan']) {
+    atLeast(4.5, ratio(scheme[name], paper), `Terminal ${mode} ${name}`)
+  }
+
+  // Claude Code. In light, `subtle` and the shimmer colors, which only show while something moves, are the known exceptions.
+  for (const [name, color] of Object.entries(claude[mode])) {
+    if (/background|^diff|^selectionBg/i.test(name)) {
+      atLeast(4.5, ratio(claude[mode].text, color), `Claude Code ${mode} text on ${name}`)
+    } else if (!/^inverseText$|_empty$/.test(name) && !(mode === 'light' && /^subtle$|shimmer$/i.test(name))) {
+      atLeast(4.5, ratio(color, paper), `Claude Code ${mode} ${name}`)
+    }
+  }
+
+  const strings = tokenColors.find(rule => rule.name === 'String').settings.foreground
+  const code = vscodeTokens.map(([, color]) => color).filter(color => color !== colors['editorError.foreground'])
+  report[mode] = {
+    'body ratio': ratio(scheme.foreground, paper).toFixed(1),
+    'body APCA': apca(scheme.foreground, paper).toFixed(0),
+    'lowest code ratio': Math.min(...code.map(color => ratio(color, editor))).toFixed(1),
+    'lowest code APCA': apca(code.reduce((a, b) => (apca(a, editor) < apca(b, editor) ? a : b)), editor).toFixed(0),
+    'unsafe ratio': ratio(colors['editorError.foreground'], editor).toFixed(1),
+    'unsafe APCA': apca(colors['editorError.foreground'], editor).toFixed(0),
+    'unsafe to string': distance(strings, colors['editorError.foreground']).toFixed(1),
+  }
+  if (mode === 'dark') atLeast(10, distance(strings, colors['editorError.foreground']), 'VS Code dark: unsafe and strings look too alike, distance')
+}
+
+console.table(report)
+if (failures.length > 0) {
+  console.error(`${failures.length} failed:\n  ${failures.join('\n  ')}`)
+  process.exit(1)
+}
+console.log('All LightEye colors pass.')
