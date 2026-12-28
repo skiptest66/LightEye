@@ -1,8 +1,10 @@
-# LightEye: switches Windows between light and dark mode, and keeps the Claude Code theme in step.
+# LightEye: switches Windows between light and dark mode, and keeps the app themes in step.
 # Windows Terminal, VS Code and Zed follow Windows by themselves once their settings name both themes (see the README).
+# ~/.lighteye.json says which dark theme they and Claude Code use.
 param([ValidateSet('toggle', 'light', 'dark', 'watch', 'install')] [string]$Action = 'toggle')
 
 $ErrorActionPreference = 'Stop'
+$configPath = "$env:USERPROFILE\.lighteye.json"
 $modeKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
 
 Add-Type -Namespace LightEye -Name Native -MemberDefinition @'
@@ -23,20 +25,46 @@ function Send-SettingChange([string]$Area) {
     [void][LightEye.Native]::SendMessageTimeout([IntPtr]0xFFFF, 0x1A, [IntPtr]::Zero, $Area, 2, 50, [ref]$result)
 }
 
-# Claude Code has one theme setting for both modes, but reloads a theme file when it changes.
-function Sync-ClaudeTheme {
-    $target = "$HOME\.claude\themes\lighteye-auto.json"
+function Get-DarkTheme {
+    if (-not (Test-Path $configPath)) { return 'LightEye Dark' }
+    $name = ([IO.File]::ReadAllText($configPath) | ConvertFrom-Json).dark
+    if ($name -notin 'LightEye Dark', 'LightEye Dark Soft') {
+        throw "$configPath`: `"dark`" must be `"LightEye Dark`" or `"LightEye Dark Soft`", not `"$name`""
+    }
+    $name
+}
+
+function Set-FileText([string]$Path, [string]$Text) {
+    if (-not (Test-Path $Path) -or [IO.File]::ReadAllText($Path) -cne $Text) {
+        [void](New-Item -ItemType Directory -Force (Split-Path $Path))
+        [IO.File]::WriteAllText($Path, $Text)
+    }
+}
+
+function Sync-Themes {
     # The command and the listener both get here when the mode changes.
-    $lock = New-Object Threading.Mutex($false, 'LightEyeClaudeTheme')
+    $lock = New-Object Threading.Mutex($false, 'LightEyeThemes')
     [void]$lock.WaitOne()
     try {
-        # Set LIGHTEYE_DARK to lighteye-dark-soft to use that theme in dark mode.
-        $dark = [Environment]::GetEnvironmentVariable('LIGHTEYE_DARK', 'User')
-        $source = if (Test-LightMode) { 'lighteye.json' } elseif ($dark) { "$dark.json" } else { 'lighteye-dark.json' }
-        $theme = [IO.File]::ReadAllText("$PSScriptRoot\..\claude-code\$source") -replace '"name": "[^"]*"', '"name": "LightEye Auto"'
-        if (-not (Test-Path $target) -or [IO.File]::ReadAllText($target) -ne $theme) {
-            [void](New-Item -ItemType Directory -Force (Split-Path $target))
-            [IO.File]::WriteAllText($target, $theme)
+        $dark = Get-DarkTheme
+
+        # Claude Code has one theme setting for both modes, but reloads a theme file when it changes.
+        $source = if (Test-LightMode) { 'lighteye' } else { $dark.ToLower() -replace ' ', '-' }
+        $theme = [IO.File]::ReadAllText("$PSScriptRoot\..\claude-code\$source.json") -replace '"name": "[^"]*"', '"name": "LightEye Auto"'
+        Set-FileText "$env:USERPROFILE\.claude\themes\lighteye-auto.json" $theme
+
+        # The other apps name their dark theme in their settings. Only a LightEye name is replaced, so the rest of the
+        # file, comments included, stays as it is. In Windows Terminal both dark themes share one window theme.
+        $settings = @{
+            "$env:APPDATA\Code\User\settings.json"                                           = '"workbench\.preferredDarkColorTheme"\s*:\s*'
+            "$env:APPDATA\Zed\settings.json"                                                 = '"theme"\s*:\s*\{[^{}]*"dark"\s*:\s*'
+            "$env:LOCALAPPDATA\Packages\Microsoft.WindowsTerminal*\LocalState\settings.json" = '"colorScheme"\s*:\s*\{[^{}]*"dark"\s*:\s*'
+        }
+        foreach ($entry in $settings.GetEnumerator()) {
+            foreach ($file in Get-Item $entry.Key -ErrorAction Ignore) {
+                $text = [IO.File]::ReadAllText($file.FullName)
+                Set-FileText $file.FullName ($text -replace "(?<=$($entry.Value))`"LightEye Dark( Soft)?`"", "`"$dark`"")
+            }
         }
     } finally {
         $lock.ReleaseMutex()
@@ -47,7 +75,7 @@ switch ($Action) {
     'watch' {
         $key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($modeKey.Substring(6))
         while ($true) {
-            try { Sync-ClaudeTheme } catch { Write-Warning $_ }
+            try { Sync-Themes } catch { Write-Warning $_ }
             # Sleeps until a value under the key is written (4: REG_NOTIFY_CHANGE_LAST_SET).
             $code = [LightEye.Native]::RegNotifyChangeKeyValue($key.Handle, $false, 4, [IntPtr]::Zero, $false)
             if ($code -ne 0) { throw "RegNotifyChangeKeyValue failed with code $code" }
@@ -64,14 +92,16 @@ switch ($Action) {
         # conhost --headless: no window at sign-in.
         $watch = "conhost.exe --headless powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" watch"
         Set-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' LightEye $watch
-        Sync-ClaudeTheme
+        if (-not (Test-Path $configPath)) { Set-FileText $configPath "{`r`n  `"dark`": `"LightEye Dark`"`r`n}`r`n" }
+        Sync-Themes
         'Installed. Open a new terminal to use the lighteye command. The listener starts at the next sign-in.'
     }
     default {
         $light = if ($Action -eq 'toggle') { -not (Test-LightMode) } else { $Action -eq 'light' }
         Set-ItemProperty $modeKey AppsUseLightTheme ([int]$light) -Type DWord
         Set-ItemProperty $modeKey SystemUsesLightTheme ([int]$light) -Type DWord
-        Sync-ClaudeTheme
+        # A mistake in the config file must not stop the switch halfway.
+        try { Sync-Themes } catch { Write-Warning $_ }
         Send-SettingChange 'ImmersiveColorSet'
     }
 }

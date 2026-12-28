@@ -126,9 +126,9 @@ Zed lets a theme color only the `>` mark of a Markdown quote, not its text.
 
 ## Switch light and dark with Windows
 
-Set each app up once, after installing the themes. To use LightEye Dark Soft at night, write its name instead of `LightEye Dark`, except in Windows Terminal's `theme` line, which both share:
+Set each app up once, after installing the themes:
 
-- **Windows Terminal**, `settings.json`, with the `schemes` and `themes` entries of the files you use:
+- **Windows Terminal**, `settings.json`, with the `schemes` entries of all three files and the `themes` entries of the light and dark ones:
 
   ```json
   "profiles": { "defaults": { "colorScheme": { "light": "LightEye", "dark": "LightEye Dark" } } },
@@ -149,7 +149,7 @@ Set each app up once, after installing the themes. To use LightEye Dark Soft at 
   "theme": { "mode": "system", "light": "LightEye", "dark": "LightEye Dark" }
   ```
 
-- **Claude Code**: run `windows\lighteye.cmd install`, then pick **LightEye Auto** in `/theme`. Claude Code cannot pair two themes, so the script swaps the contents of this one, and open sessions follow. For LightEye Dark Soft, first run `setx LIGHTEYE_DARK lighteye-dark-soft`.
+- **Claude Code**: run `windows\lighteye.cmd install`, then pick **LightEye Auto** in `/theme`. Claude Code cannot pair two themes, so the script swaps the contents of this one, and open sessions follow.
 
 Then switch in any of these ways:
 
@@ -157,7 +157,21 @@ Then switch in any of these ways:
 - Run `lighteye`, `lighteye light` or `lighteye dark` in a new terminal.
 - Change the mode in Windows Settings, or with any other tool.
 
-`install` adds the `windows` folder to your `PATH` and starts a small listener at sign-in, which keeps Claude Code in step when something else changes the mode. Run it again if you move this folder. To remove the listener:
+### Choose the dark theme
+
+`install` creates `.lighteye.json` in your user folder (`%USERPROFILE%`). It says which theme all four apps use when Windows turns dark, `LightEye Dark` or `LightEye Dark Soft`:
+
+```json
+{
+  "dark": "LightEye Dark Soft"
+}
+```
+
+It is read each time the mode changes. To use it right away, run `lighteye dark`. The script only replaces the name of a LightEye dark theme in the settings above, so an app set to another theme keeps it.
+
+### What `install` does
+
+`install` adds the `windows` folder to your `PATH` and starts a small listener at sign-in, which keeps the themes in step when something else changes the mode. Run it again if you move this folder. To remove the listener:
 
 ```powershell
 Remove-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Run LightEye
