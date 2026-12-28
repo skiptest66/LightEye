@@ -1,6 +1,6 @@
 # LightEye for VS Code
 
-A light theme that is easy on the eyes and easy to read: dark ink on a soft paper background.
+Two themes that are easy on the eyes and easy to read: **LightEye**, dark ink on a soft paper background, and **LightEye Dark**, soft paper tones on an ink background.
 
 - Comments are green and italic, Markdown quotes are teal: neither looks like normal text.
 - Text colors are at least 4.5:1 against the background.
